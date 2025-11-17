@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今日食 | スマート美食選択ツール</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind 設定 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#FF7A00', // オレンジ主色
+                        'secondary': '#0066CC', // 青補助色
+                        'tertiary': '#FFD166', // 黄強調色
+                        'success-green': '#06D6A0', // 成功グリーン
+                        'warning-orange': '#FF9F1C', // 警告オレンジ
+                        'error-red': '#EF476F', // エラーレッド
+                        'neutral-dark': '#2B2D42', // 深色背景
+                        'neutral-light': '#F8F9FA', // 浅色背景
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                        'noto-sans': ['"Noto Sans JP"', 'sans-serif']
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                        'spin-slow': 'spin 8s linear infinite',
+                        'shine': 'shine 2s ease-in-out infinite alternate',
+                        'bounce-in': 'bounce-in 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' }
+                        },
+                        glow: {
+                            '0%': { boxShadow: '0 0 5px rgba(255, 122, 0, 0.5)' },
+                            '100%': { boxShadow: '0 0 20px rgba(255, 122, 0, 0.8), 0 0 30px rgba(0, 102, 204, 0.6)' }
+                        },
+                        shine: {
+                            '0%': { backgroundPosition: '-100px' },
+                            '100%': { backgroundPosition: '200px' }
+                        },
+                        'bounce-in': {
+                            '0%': { transform: 'scale(0.3)', opacity: 0 },
+                            '50%': { transform: 'scale(1.05)', opacity: 1 },
+                            '70%': { transform: 'scale(0.9)' },
+                            '100%': { transform: 'scale(1)' }
+                        }
+                    },
+                    backgroundImage: {
+                        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+                        'shine-effect': 'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0) 100%)'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="font-inter bg-gradient-to-br from-neutral-dark to-neutral-dark/80 min-h-screen text-white overflow-x-hidden relative">
+    
+    
+    <!-- 背景装飾要素 -->
+    <div id="background-elements" class="fixed inset-0 pointer-events-none z-0"></div>
+    
+    <!-- ページコンテナ -->
+    <div class="container mx-auto px-4 py-8 relative z-10 max-w-6xl">
+        <!-- ページタイトル -->
+        <header class="text-center mb-10 mt-4">
+            <div class="flex items-center justify-center mb-4">
+                <img src="https://p3-flow-imagex-download-sign.byteimg.com/tos-cn-i-a9rns2rl98/9978587a6aca40cdb0037f1245f4191e.png~tplv-a9rns2rl98-24:720:720.png?rcl=202511030526206647B6F9C624E763FB29&rk3s=8e244e95&rrcfp=8a172a1a&x-expires=1762723580&x-signature=chMmCJH6xqLuh9i%2BXGRUJmHrViI%3D" 
+                     alt="美食アイコン" 
+                     class="w-24 h-24 mr-3">
+                <h1 class="text-[clamp(2rem,5vw,3.5rem)] font-bold bg-gradient-to-r from-primary via-tertiary to-secondary gradient-text">
+                    今日食
+                </h1>
+            </div>
+        </header>
+        
+        <!-- 食物選択モード切り替え -->
+        <div class="glass rounded-2xl p-1 mb-8 neo relative overflow-hidden">
+            <div class="flex rounded-xl overflow-hidden">
+                <button id="custom-food-btn" class="flex-1 py-4 px-6 text-lg font-medium transition-all duration-300 active-mode relative z-10">
+                    <i class="fa fa-list-ul mr-2 text-primary"></i>カスタム食品
+                </button>
+                <button id="recommended-btn" class="flex-1 py-4 px-6 text-lg font-medium transition-all duration-300 relative z-10">
+                    <i class="fa fa-cutlery mr-2 text-primary"></i>推薦食品
+                </button>
+            </div>
+            <!-- 切り替えインジケーター -->
+            <div id="mode-indicator" class="absolute top-1 left-1 h-[calc(100%-8px)] w-[calc(50%-2px)] bg-gradient-to-r from-primary/20 to-secondary/20 rounded-xl transition-all duration-300"></div>
+        </div>
+        
+        <!-- 食物選択エリア -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- 左側：食物設定 -->
+            <div class="glass rounded-2xl p-6 neo h-full">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <i class="fa fa-sliders text-tertiary mr-2"></i>食品設定
+                </h2>
+                
+                <!-- カスタム食品モード -->
+                <div id="custom-food-settings" class="space-y-5">
+                    <div>
+                        <label class="block mb-2 text-sm font-medium text-gray-300">好きな食べ物を入力（1行に1つ）</label>
+                        <textarea id="food-list" rows="6" class="w-full glass neo-inset rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary transition-all resize-none" placeholder="例：ハンバーガー、火鍋、寿司、ピザ..."></textarea>
+                        <p id="food-count" class="text-xs text-gray-400 mt-1">入力済み: 0 種類の食品</p>
+                    </div>
+                </div>
+                
+                <!-- 推薦食品モード -->
+                <div id="recommended-settings" class="space-y-5 hidden">
+                    <div>
+                        <label class="block mb-3 text-sm font-medium text-gray-300">食品カテゴリを選択</label>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            <button class="category-btn px-3 py-1 rounded-full border border-gray-600 hover:border-primary hover:text-primary transition-all active" data-category="all">全て</button>
+                            <button class="category-btn px-3 py-1 rounded-full border border-gray-600 hover:border-primary hover:text-primary transition-all" data-category="chinese">中華料理</button>
+                            <button class="category-btn px-3 py-1 rounded-full border border-gray-600 hover:border-primary hover:text-primary transition-all" data-category="western">西洋料理</button>
+                            <button class="category-btn px-3 py-1 rounded-full border border-gray-600 hover:border-primary hover:text-primary transition-all" data-category="japanese">日本料理</button>
+                            <button class="category-btn px-3 py-1 rounded-full border border-gray-600 hover:border-primary hover:text-primary transition-all" data-category="korean">韓国料理</button>
+                            <button class="category-btn px-3 py-1 rounded-full border border-gray-600 hover:border-primary hover:text-primary transition-all" data-category="fastfood">ファストフード</button>
+                            <button class="category-btn px-3 py-1 rounded-full border border-gray-600 hover:border-primary hover:text-primary transition-all" data-category="dessert">デザート</button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block mb-2 text-sm font-medium text-gray-300">推薦食品リスト</label>
+                        <div id="recommended-food-list" class="max-h-40 overflow-y-auto pr-2">
+                            <!-- 推薦食品リストはJSで動的に生成されます -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="space-y-5 pt-2">
+                    <div>
+                        <label class="block mb-2 text-sm font-medium text-gray-300">
+                            味の好み <span class="text-xs text-gray-400">(辛さレベル)</span>
+                        </label>
+                        <div class="flex items-center space-x-2">
+                            <input type="range" id="spicy-level" min="0" max="2" value="1" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                            <span id="spicy-level-value" class="text-sm font-medium text-gray-300 w-8 text-center">中</span>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>辛くない</span>
+                            <span>中辛</span>
+                            <span>辛い</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block mb-2 text-sm font-medium text-gray-300">
+                            カロリーの好み <span class="text-xs text-gray-400">(カロリー含有量)</span>
+                        </label>
+                        <div class="flex items-center space-x-2">
+                            <input type="range" id="calorie-level" min="0" max="4" value="2" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                            <span id="calorie-level-value" class="text-sm font-medium text-gray-300 w-8 text-center">中</span>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>極低</span>
+                            <span>低</span>
+                            <span>中</span>
+                            <span>高</span>
+                            <span>極高</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 中央と右側：選択エリアと結果エリア -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- 選択エリア -->
+                <div class="glass rounded-2xl p-6 neo relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-secondary"></div>
+                    <h2 class="text-xl font-semibold mb-6 flex items-center">
+                        <i class="fa fa-random text-tertiary mr-2"></i>ランダム選択
+                    </h2>
+                    
+                    <div id="selection-area" class="py-12 px-4 rounded-xl glass neo-inset text-center relative overflow-hidden">
+                        <div id="selection-animation" class="text-[clamp(1.5rem,5vw,3rem)] font-bold text-white text-shadow-glow h-20 flex items-center justify-center">
+                            準備中...
+                        </div>
+                        
+                        <div class="mt-8 flex justify-center">
+                            <button id="random-select" class="px-10 py-4 bg-gradient-to-r from-primary to-secondary rounded-full font-bold text-white hover:opacity-90 transform hover:scale-105 transition-all duration-300 flex items-center shadow-lg shadow-primary/20">
+                                <i class="fa fa-random mr-2"></i>一括ランダム選択
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 結果表示エリア -->
+                <div class="glass rounded-2xl p-6 neo">
+                    <div class="flex justify-between items-center items-center mb-4">
+                        <h2 class="text-xl font-semibold flex items-center">
+                            <i class="fa fa-check-circle text-success-green mr-2"></i>選択結果
+                        </h2>
+                        <button id="clear-results" class="px-4 py-2 bg-gradient-to-r from-error-red to-warning-orange rounded-full font-medium text-white hover:opacity-90 transform hover:scale-105 transition-all duration-300 flex items-center">
+                            <i class="fa fa-trash mr-2"></i>結果をクリア
+                        </button>
+                    </div>
+                    
+                    <div id="selection-history" class="space-y-4 mb-6 max-h-40 overflow-y-auto pr-2">
+                        <div class="text-gray-400 text-center py-8">
+                            選択履歴はありません
+                        </div>
+                    </div>
+                    
+                    <div id="results-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 min-h-[120px]">
+                        <div class="col-span-full text-gray-400 text-center py-12">
+                            選択結果はここに表示されます
+                        </div>
+                    </div>
+                    
+                    <!-- 推薦レストランエリア -->
+                    <div id="restaurant-recommendation" class="mt-8 hidden">
+                        <div class="flex items-center items-center mb-4">
+                            <h2 class="text-xl font-semibold flex items-center flex-1">
+                                <i class="fa fa-map-marker text-warning-orange mr-2"></i>推薦レストラン
+                            </h2>
+                        </div>
+                        
+                        <div id="restaurant-container" class="glass rounded-xl p-6 neo">
+                            <div class="flex flex-col md:flex-row items-center md:items-start gap-6">
+                                <div class="w-full md:w-1/3">
+                                    <div class="rounded-xl overflow-hidden h-40 bg-gradient-to-br from-primary/30 to-secondary/30 flex items-center justify-center">
+                                        <i class="fa fa-cutlery text-5xl text-white/50"></i>
+                                    </div>
+                                </div>
+                                <div class="w-full md:w-2/3">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <h3 id="restaurant-name" class="text-xl font-bold text-white">レストラン名を読み込んでいます</h3>
+                                        <div class="flex items-center">
+                                            <i class="fa fa-star text-tertiary mr-1"></i>
+                                            <span id="restaurant-rating" class="text-tertiary font-medium">4.5</span>
+                                        </div>
+                                    </div>
+                                    <p id="restaurant-address" class="text-gray-300 mb-3 flex items-center">
+                                        <i class="fa fa-map-marker mr-2 text-warning-orange"></i>
+                                        <span>レストラン住所</span>
+                                    </p>
+                                    <p id="restaurant-phone" class="text-gray-300 mb-4 flex items-center">
+                                        <i class="fa fa-phone mr-2 text-warning-orange"></i>
+                                        <span>連絡先電話番号</span>
+                                    </p>
+                                    <div class="flex flex-wrap gap-2">
+                                        <span id="restaurant-tag-1" class="px-3 py-1 rounded-full text-xs bg-primary/20 text-primary">タグ1</span>
+                                        <span id="restaurant-tag-2" class="px-3 py-1 rounded-full text-xs bg-secondary/20 text-secondary">タグ2</span>
+                                        <span id="restaurant-tag-3" class="px-3 py-1 rounded-full text-xs bg-tertiary/20 text-tertiary">タグ3</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 祝賀ポップアップ -->
+    <div id="celebration-modal" class="fixed inset-0 bg-black/70 modal-backdrop z-50 hidden items-center justify-center">
+        <div class="relative w-full max-w-3xl mx-4">
+            <!-- 閉じるボタン -->
+            <button id="close-celebration" class="absolute -top-12 right-0 text-white bg-black/30 hover:bg-black/50 w-10 h-10 rounded-full-full flex items-center justify-center transition-all z-10">
+                <i class="fa fa-times"></i>
+            </button>
+            
+            <!-- 祝賀内容 -->
+            <div class="glass rounded-3xl p-8 neo relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-tertiary via-primary to-secondary"></div>
+                
+                <h2 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-center mb-2 gradient-text bg-gradient-to-r from-tertiary to-primary">
+                     決まりました！
+                </h2>
+                <p class="text-center text-gray-300 mb-8"> 今日はこれを食べましょう！</p>
+                
+                <div id="celebration-results" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <!-- 選択結果はここに動的に生成されます -->
+                </div>
+                
+                <!-- 推薦レストランエリア -->
+                <div id="celebration-restaurant" class="mt-8 bg-white/10 rounded-xl p-6 border border-white/10">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center">
+                        <i class="fa fa-map-marker text-warning-orange mr-2"></i>推薦レストラン
+                    </h3>
+                    
+                    <div class="flex flex-col md:flex-row items-center md:items-start gap-4">
+                        <div class="w-full md:w-1/4">
+                            <div class="rounded-lg overflow-hidden h-24 bg-gradient-to-br from-primary/30 to-secondary/30 flex items-center justify-center">
+                                <i class="fa fa-cutlery text-3xl text-white/50"></i>
+                            </div>
+                        </div>
+                        <div class="w-full md:w-3/4">
+                            <div class="flex justify-between items-start mb-1">
+                                <h4 id="celebration-restaurant-name" class="text-lg font-bold text-white">レストラン名</h4>
+                                <div class="flex items-center">
+                                    <i class="fa fa-star text-tertiary mr-1"></i>
+                                    <span id="celebration-restaurant-rating" class="text-tertiary font-medium">4.5</span>
+                                </div>
+                            </div>
+                            <p id="celebration-restaurant-address" class="text-gray-300 text-sm mb-2 flex items-center">
+                                <i class="fa fa-map-marker mr-2 text-warning-orange"></i>
+                                <span>レストラン住所</span>
+                            </p>
+                            <div class="flex flex-wrap gap-2">
+                                <span id="celebration-restaurant-tag-1" class="px-2 py-1 rounded-full text-xs bg-primary/20 text-primary">タグ1</span>
+                                <span id="celebration-restaurant-tag-2" class="px-2 py-1 rounded-full text-xs bg-secondary/20 text-secondary">タグ2</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-8">
+                    <p class="text-gray-300 mb-6"> 美味しい食事を楽しんでください！</p>
+                    <button id="save-results" class="px-6 py-3 bg-gradient-to-r from-success-green to-secondary rounded-full font-medium text-white hover:opacity-90 transform hover:scale-105 transition-all duration-300">
+                        <i class="fa fa-check mr-2"></i>選択を確定
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 通知提示 -->
+    <div id="toast" class="fixed bottom-6 right-6 px-6 py-3 rounded-lg glass neo transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-2"></div>
+
+    <script src="js/main.js"></script>
+</body>
+</html>
